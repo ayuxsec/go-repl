@@ -8,50 +8,86 @@ import (
 )
 
 func main() {
-	// 1. Initialize the scanner to read from Standard Input
-	scanner := bufio.NewScanner(os.Stdin)
+	runShell()
+}
 
-	fmt.Println("Simple Go REPL")
-	fmt.Println("-----------------")
-	fmt.Print("> ")
+// runShell starts the interactive loop
+func runShell() {
+	inputReader := bufio.NewScanner(os.Stdin)
 
-	// 4. Loop: scanner.Scan() blocks until the user presses Enter
-	for scanner.Scan() {
-		// 1. Read: Get the text input and trim whitespace
-		input := strings.TrimSpace(scanner.Text())
+	printBanner()
+	printPrompt()
 
-		// 2. Eval: Basic logic to handle commands
-		if len(input) == 0 {
-			fmt.Print("> ")
+	for inputReader.Scan() {
+		userCommand := readCommand(inputReader)
+
+		if shouldIgnore(userCommand) {
+			printPrompt()
 			continue
 		}
 
-		if input == "exit" || input == "quit" {
+		if shouldExit(userCommand) {
 			fmt.Println("Goodbye!")
 			break
 		}
 
-		// 3. Print: Process the input and show the result
-		result := processInput(input)
-		fmt.Println(result)
+		output := executeCommand(userCommand)
+		fmt.Println(output)
 
-		// Reset prompt for the next loop
-		fmt.Print("> ")
+		printPrompt()
 	}
 
-	if err := scanner.Err(); err != nil {
-		fmt.Fprintln(os.Stderr, "reading standard input:", err)
+	if err := inputReader.Err(); err != nil {
+		fmt.Fprintln(os.Stderr, "input error:", err)
 	}
 }
 
-// processInput acts as our "Eval" engine
-func processInput(input string) string {
-	switch input {
+// readCommand reads and cleans user input
+func readCommand(scanner *bufio.Scanner) string {
+	return strings.TrimSpace(scanner.Text())
+}
+
+// executeCommand routes commands to handlers
+func executeCommand(command string) string {
+	switch command {
 	case "help":
-		return "Available commands: help, hello, exit"
+		return handleHelp()
 	case "hello":
-		return "Hello there! How can I help you today?"
+		return handleHello()
 	default:
-		return fmt.Sprintf("You typed: %s (Unknown command)", input)
+		return handleUnknown(command)
 	}
+}
+
+// ---- Command handlers ----
+
+func handleHelp() string {
+	return "Available commands: help, hello, exit"
+}
+
+func handleHello() string {
+	return "Hello there! How can I help you today?"
+}
+
+func handleUnknown(command string) string {
+	return fmt.Sprintf("Unknown command: %s", command)
+}
+
+// ---- Utility helpers ----
+
+func shouldExit(command string) bool {
+	return command == "exit" || command == "quit"
+}
+
+func shouldIgnore(command string) bool {
+	return len(command) == 0
+}
+
+func printPrompt() {
+	fmt.Print("> ")
+}
+
+func printBanner() {
+	fmt.Println("Simple Go Shell")
+	fmt.Println("-----------------")
 }
